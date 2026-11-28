@@ -1,0 +1,4 @@
+{
+  "_comment": "Variant name -> canonical name, per facet ('*' = every facet). Matching ignores case. '_category': name -> the category it belongs to (moves it from wherever papers listed it). Edit freely; the inventory reloads automatically. Example: {\"metrics\": {\"ASR\": \"Attack Success Rate (ASR)\"}}",
+  "_category": {}
+}

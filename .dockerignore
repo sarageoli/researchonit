@@ -1,0 +1,26 @@
+# Never in the image: secrets, your papers and everything derived from them.
+.env
+.env.*
+!.env.example
+.git
+.venv
+__pycache__/
+*.py[oc]
+.pytest_cache/
+.ruff_cache/
+bib/
+output/
+vector_db/
+data/
+logs/
+static/json/manifest.json
+static/json/processed_entries.json
+static/json/paper_metadata.json
+static/json/facet_aliases.suggested.json
+.mcp.json
+.claude/
+NEXT_SESSION.md
+CHANGELOG.md
+tests/retrieval_eval.json
+tests/inventory_eval.json
+papers/

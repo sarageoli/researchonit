@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ResearchOnIt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body>
+<div class="app" id="app">
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" aria-label="Workspace">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3c1.6 5.8 3.2 9.4 13 13-9.8 3.6-11.4 7.2-13 13-1.6-5.8-3.2-9.4-13-13 9.8-3.6 11.4-7.2 13-13z" fill="#f4a261"/>
+        <circle cx="25.5" cy="6.5" r="3" fill="#a9b2ff"/><circle cx="6.5" cy="25.5" r="2.4" fill="#dfe36e"/>
+      </svg>
+      <span class="brand-name">ResearchOnIt</span>
+    </div>
+
+    <div class="side-pad">
+      <button class="new-chat" id="new-chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        New conversation
+      </button>
+      <button class="side-link" id="open-library" title="Every paper: filter, select, summarize, export or remove">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M8 19V5M12 19l3-14 4 1-3 14z"/></svg>
+        Library
+        <span class="count" id="paper-count">–</span>
+      </button>
+      <button class="side-link" id="open-inventory" title="Every benchmark, attack, defense, metric and baseline across the corpus">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>
+        Inventory
+      </button>
+      <button class="side-link" id="open-ingest" title="Add papers by URL or by dropping PDF files">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>
+        Add papers
+      </button>
+      <button class="side-link" id="open-jobs" title="Papers being processed, and how busy this machine is">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M4 6h16M4 18h16"/></svg>
+        Jobs
+        <span class="count ingest-badge" id="ingest-badge" hidden>0</span>
+      </button>
+      <button class="side-link" id="open-settings" title="Folders, default models and the summary prompts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        Settings
+      </button>
+      <button class="side-link" id="open-trash" title="Removed papers: restore them or delete them for good">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+        Trash
+        <span class="count trash-count" id="trash-count" hidden>0</span>
+      </button>
+    </div>
+
+    <div class="side-pad">
+      <div class="side-label"><span>Recent</span><span class="count" id="chat-count">–</span></div>
+    </div>
+    <nav class="recent" id="recent" aria-label="Saved conversations"></nav>
+    <div class="recent-cap" id="recent-cap"></div>
+
+
+    <div class="side-footer">
+      <span class="dot" id="status-dot"></span>
+      <span class="status" id="status-text">Connecting…</span>
+      <button class="side-icon" id="theme-toggle" aria-label="Toggle dark mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main" id="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <h1 id="thread-title">Research assistant</h1>
+      <button class="pill-btn" id="guide-btn" aria-label="Open the guide" title="What the assistant can do and how to use it">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.2v.1"/></svg>
+        <span>Guide</span>
+      </button>
+      <button class="pill-btn" id="export-btn" aria-label="Export conversation as Markdown">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>
+        <span>Export</span>
+      </button>
+    </header>
+
+    <div class="thread" id="thread">
+      <div class="column" id="messages" aria-live="polite"></div>
+    </div>
+
+    <div class="composer-wrap">
+      <form class="composer" id="composer">
+        <label class="sr-only" for="input">Ask a question</label>
+        <textarea id="input" rows="1" placeholder="Ask anything about your papers…"></textarea>
+        <div class="composer-row">
+          <button type="button" class="chip" data-mode="chain" aria-pressed="true" title="One search, one cited answer. Fast and quota-friendly.">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>Answer
+          </button>
+          <button type="button" class="chip" data-mode="agent" aria-pressed="false" title="Multi-step: finds papers, reads their sections, gathers evidence. Slower.">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore
+          </button>
+          <label class="sr-only" for="model-select">Model</label>
+          <select class="chip model-select" id="model-select" hidden></select>
+          <span class="chip scope" id="scope-chip" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z"/></svg>
+            <span id="scope-title"></span>
+            <button type="button" id="scope-clear" aria-label="Search all papers">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </span>
+          <span class="spacer"></span>
+          <button class="send" id="send" type="submit" aria-label="Send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </form>
+      <div class="composer-hint" id="composer-hint">Answers cite the indexed papers. Click a number to check the source.</div>
+    </div>
+
+    <!-- Inventory: exhaustive lists across all papers -->
+    <section class="inventory" id="inventory" aria-label="Corpus inventory" hidden>
+      <header class="reader-head">
+        <button class="back-btn" id="inv-back" aria-label="Back" title="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span id="inv-back-label">Conversation</span>
+        </button>
+        <div class="reader-titles">
+          <h1>Corpus inventory</h1>
+          <div class="reader-meta" id="inv-coverage"></div>
+        </div>
+        <div class="reader-actions">
+          <a class="pill-btn" id="inv-csv" download><span>CSV</span></a>
+          <a class="pill-btn" id="inv-md" download><span>Markdown</span></a>
+          <button class="ink-btn small" id="inv-ask">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+            <span>Ask about these</span></button>
+        </div>
+      </header>
+      <div class="inv-bar">
+        <div class="view-switch inv-tabs" id="inv-tabs" role="group" aria-label="Category"></div>
+        <span class="spacer"></span>
+        <label class="inv-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <span class="sr-only">Filter entries</span>
+          <input id="inv-filter" type="search" placeholder="Filter by name or paper" autocomplete="off" />
+        </label>
+        <label class="sr-only" for="inv-sort">Sort</label>
+        <select class="chip" id="inv-sort">
+          <option value="papers">Most papers first</option>
+          <option value="name">A–Z</option>
+        </select>
+      </div>
+      <div class="pane-scroll"><div class="inv-body" id="inv-body"></div></div>
+    </section>
+
+    <!-- Library: every paper, filters, selection and batch actions -->
+    <section class="library-page" id="library-page" aria-label="Library" hidden>
+      <header class="reader-head lib-head">
+        <button class="icon-btn menu-btn" data-open-nav aria-label="Open menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="reader-titles">
+          <h1>Library</h1>
+          <div class="reader-meta" id="lib-meta"></div>
+        </div>
+        <div class="reader-actions">
+          <button class="pill-btn" id="lib-sync" title="Compare the PDF folders (library and shared bib) with what is processed: new, changed and missing papers">Check for updates</button>
+          <button class="pill-btn" id="lib-trash">Trash</button>
+          <button class="ink-btn small" id="lib-add">Add papers</button>
+        </div>
+      </header>
+      <div class="lib-toolbar" role="search">
+        <label class="lib-field grow"><span class="sr-only">Search titles and authors</span>
+          <input id="lib-match" type="search" placeholder="Search titles and authors" autocomplete="off" /></label>
+        <label class="lib-field"><span class="sr-only">Papers using a benchmark, attack, defense or metric</span>
+          <input id="lib-inventory" type="search" placeholder="Uses… (e.g. AgentDojo)" autocomplete="off"
+            title="Papers whose inventory lists this benchmark, attack, defense, metric or baseline" /></label>
+        <label class="lib-field year"><span class="sr-only">From year</span>
+          <input id="lib-year-min" type="number" inputmode="numeric" placeholder="From" min="1900" max="2100" /></label>
+        <label class="lib-field year"><span class="sr-only">To year</span>
+          <input id="lib-year-max" type="number" inputmode="numeric" placeholder="To" min="1900" max="2100" /></label>
+        <label class="lib-field"><span class="sr-only">Summary kind</span><select id="lib-kind"></select></label>
+        <div class="seg" role="group" aria-label="Your notes">
+          <button data-lib-notes="" aria-pressed="true">All</button>
+          <button data-lib-notes="edited" aria-pressed="false" title="Papers with your note in the shared folder">Noted <span id="lib-notes-edited">0</span></button>
+          <button data-lib-notes="generated" aria-pressed="false" title="Papers with only a generated summary">Draft only <span id="lib-notes-todo">0</span></button>
+        </div>
+      </div>
+      <div class="pane-scroll" id="lib-scroll">
+        <div class="lib-table" role="table" aria-label="Papers">
+          <div class="lib-row lib-header" role="row">
+            <label class="lib-check" role="columnheader"><input type="checkbox" id="lib-all" aria-label="Select the papers on this page" /></label>
+            <button class="lib-sort" role="columnheader" data-lib-sort="title">Title</button>
+            <button class="lib-sort lib-year" role="columnheader" data-lib-sort="year">Year</button>
+            <span class="lib-kinds" role="columnheader">Summaries</span>
+            <span class="lib-notes" role="columnheader">Notes</span>
+          </div>
+          <div id="lib-rows" role="rowgroup"></div>
+        </div>
+        <div class="lib-pager">
+          <button class="mini" id="lib-select-matching" hidden></button>
+          <span class="spacer"></span>
+          <span id="lib-range"></span>
+          <button class="mini" id="lib-prev" aria-label="Previous page">Previous</button>
+          <button class="mini" id="lib-next" aria-label="Next page">Next</button>
+        </div>
+      </div>
+      <div class="lib-bar" id="lib-bar" role="toolbar" aria-label="Selected papers" hidden>
+        <b id="lib-bar-count"></b>
+        <button class="ink-btn small" id="lib-ask">Ask about these</button>
+        <span class="lib-menu-wrap">
+          <button class="pill-btn" id="lib-summarize" aria-haspopup="menu">Summarize</button>
+          <div class="lib-menu" id="lib-kind-menu" role="menu" hidden></div>
+        </span>
+        <button class="pill-btn" id="lib-facets" title="Extract the inventory of these papers again">Re-extract inventory</button>
+        <button class="pill-btn" id="lib-reparse" title="Parse the PDFs again with Docling and re-embed them">Re-parse</button>
+        <label class="pill-btn lib-export"><span class="sr-only">Export</span>
+          <select id="lib-export"><option value="">Export</option><option value="bibtex">BibTeX</option><option value="csv">CSV</option><option value="json">JSON</option></select></label>
+        <button class="pill-btn" id="lib-remove">Remove</button>
+        <button class="mini" id="lib-clear">Clear selection</button>
+      </div>
+    </section>
+
+    <!-- Jobs: every ingestion job, live, and the resource pools -->
+    <section class="jobs-page" id="jobs" aria-label="Jobs" hidden>
+      <header class="reader-head">
+        <button class="back-btn" id="jobs-back" aria-label="Back" title="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span id="jobs-back-label">Library</span>
+        </button>
+        <div class="reader-titles">
+          <h1>Jobs</h1>
+          <div class="reader-meta" id="jobs-meta"></div>
+        </div>
+        <div class="reader-actions">
+          <button class="pill-btn" id="jobs-resume" hidden title="Retry paused model calls now">Resume paused calls</button>
+          <button class="ink-btn small" id="jobs-add">Add papers</button>
+        </div>
+      </header>
+      <div class="pane-scroll">
+        <div class="jobs-body">
+          <div class="pools" id="jobs-pools" aria-label="Resource pools"></div>
+          <div class="jobs-toolbar">
+            <div class="seg jobs-filter" role="group" aria-label="Show">
+              <button data-jobs-filter="active" aria-pressed="true">Active <span>0</span></button>
+              <button data-jobs-filter="finished" aria-pressed="false">Finished <span>0</span></button>
+              <button data-jobs-filter="all" aria-pressed="false">All <span>0</span></button>
+            </div>
+            <select id="jobs-status" aria-label="Status">
+              <option value="">Any status</option><option value="done">Done</option>
+              <option value="error">Failed</option><option value="cancelled">Cancelled</option>
+            </select>
+            <label class="lib-field grow"><span class="sr-only">Search jobs</span>
+              <input id="jobs-search" type="search" placeholder="Search by paper, file or link" autocomplete="off" /></label>
+          </div>
+          <div class="ingest-jobs" id="jobs-list"></div>
+          <nav class="jobs-pager" id="jobs-pager" aria-label="Job pages" hidden>
+            <button class="mini" id="jobs-newer">← Newer</button>
+            <span id="jobs-range"></span>
+            <button class="mini" id="jobs-older">Older →</button>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trash: removed papers, restore or delete permanently -->
+    <section class="trash" id="trash" aria-label="Trash" hidden>
+      <header class="reader-head">
+        <button class="back-btn" id="trash-back" aria-label="Back" title="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span id="trash-back-label">Conversation</span>
+        </button>
+        <div class="reader-titles">
+          <h1>Trash</h1>
+          <div class="reader-meta" id="trash-meta"></div>
+        </div>
+        <div class="reader-actions">
+          <button class="pill-btn" id="trash-empty" disabled><span>Empty trash</span></button>
+        </div>
+      </header>
+      <div class="pane-scroll"><div class="trash-body" id="trash-body"></div></div>
+    </section>
+
+    <!-- Settings: folders, default models, summary prompts (versioned) -->
+    <section class="settings-page" id="settings" aria-label="Settings" hidden>
+      <header class="reader-head">
+        <button class="back-btn" id="settings-back" aria-label="Back" title="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span id="settings-back-label">Conversation</span>
+        </button>
+        <div class="reader-titles">
+          <h1>Settings</h1>
+          <div class="reader-meta" id="settings-meta"></div>
+        </div>
+        <div class="reader-actions">
+          <div class="seg" role="group" aria-label="Section">
+            <button data-settings-tab="general" aria-pressed="true">General</button>
+            <button data-settings-tab="prompts" aria-pressed="false">Summary prompts</button>
+          </div>
+        </div>
+      </header>
+      <div class="pane-scroll"><div class="settings-body" id="settings-body"></div></div>
+    </section>
+
+    <!-- Add papers: URL or dropped PDFs -> bib/articles -> ingestion pipeline -->
+    <section class="ingest" id="ingest" aria-label="Add papers" hidden>
+      <header class="reader-head">
+        <button class="back-btn" id="ingest-back" aria-label="Back" title="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span id="ingest-back-label">Conversation</span>
+        </button>
+        <div class="reader-titles">
+          <h1>Add papers</h1>
+          <div class="reader-meta" id="ingest-meta">Saved to bib/articles, then parsed with the options below.</div>
+        </div>
+      </header>
+      <div class="pane-scroll">
+        <div class="ingest-body">
+          <form class="ingest-form" id="ingest-form">
+            <label class="ingest-label" for="ingest-urls">Paper links <small>one per line: PDF, arXiv, OpenReview, ACL, or a paper page</small></label>
+            <textarea id="ingest-urls" rows="3" placeholder="https://arxiv.org/abs/2401.00001" spellcheck="false"></textarea>
+            <div class="ingest-row">
+              <label class="ingest-name">
+                <span>File name <small>optional, single link only</small></span>
+                <input id="ingest-name" type="text" placeholder="e.g. CaMeL_defense" autocomplete="off" />
+              </label>
+            </div>
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose PDF files to add">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>
+              <span><b>Drop PDFs here</b> or click to choose files. You can also drop them anywhere in the app.</span>
+              <input type="file" id="ingest-files" accept="application/pdf,.pdf" multiple hidden />
+            </div>
+
+            <fieldset class="ingest-options">
+              <legend>Pipeline</legend>
+              <label class="check"><input type="checkbox" id="opt-embed" checked /> <span><b>Embed</b> chunks for search and answers</span></label>
+              <div class="opt-group" id="opt-summary-group">
+                <div class="opt-head"><b>Summaries</b> <small>pick none, one or more kinds</small></div>
+                <div class="kinds" id="opt-kinds" role="group" aria-label="Summary kinds"></div>
+                <div class="ingest-row">
+                  <label class="sr-only" for="opt-model">Summary model</label>
+                  <select class="chip model-select" id="opt-model"></select>
+                  <label class="sr-only" for="opt-arch">Summary strategy</label>
+                  <select class="chip model-select" id="opt-arch">
+                    <option value="full_context">Whole paper in one prompt (remote)</option>
+                    <option value="map_reduce">Section by section (local Ollama)</option>
+                  </select>
+                  <label class="check small"><input type="checkbox" id="opt-force" /> <span>Redo existing summaries</span></label>
+                </div>
+              </div>
+              <label class="check"><input type="checkbox" id="opt-facets" checked /> <span><b>Inventory</b>: extract benchmarks, attacks, defenses, metrics and baselines</span></label>
+              <label class="check"><input type="checkbox" id="opt-figures" checked /> <span><b>Figures</b>: save figure images for the reader</span></label>
+              <label class="check"><input type="checkbox" id="opt-describe" /> <span><b>Describe figures</b> with the vision model and feed them to the summary</span></label>
+              <label class="check"><input type="checkbox" id="opt-ocr" /> <span><b>OCR</b>, for scanned PDFs only (much slower)</span></label>
+            </fieldset>
+
+            <div class="ingest-actions">
+              <button class="ink-btn small" id="ingest-submit" type="submit">Add to library</button>
+              <span class="hint" id="ingest-hint"></span>
+            </div>
+          </form>
+
+          <h2 class="ingest-h2">Jobs <small>run in parallel, within what this machine can take</small></h2>
+          <p class="hint ingest-pools" id="ingest-pools"></p>
+          <div class="ingest-jobs" id="ingest-jobs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reader: full article (left) + summary editor (right) -->
+    <section class="reader" id="reader" aria-label="Paper reader" hidden>
+      <header class="reader-head">
+        <button class="back-btn" id="reader-back" aria-label="Back to conversation" title="Back to conversation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span id="reader-back-label">Conversation</span>
+        </button>
+        <div class="reader-titles">
+          <h1 id="reader-title">Paper</h1>
+          <div class="reader-meta" id="reader-meta"></div>
+        </div>
+        <div class="reader-actions">
+          <span class="status-chip" id="shared-chip" hidden></span>
+          <button class="pill-btn" id="reader-files" title="File names, paths and commands to re-run this paper's summary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>
+            <span>Files</span></button>
+          <a class="pill-btn" id="reader-pdf" target="_blank" rel="noopener" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+            <span>PDF</span></a>
+          <button class="pill-btn icon-only" id="reader-remove" title="Remove this paper from the library (to the trash)" aria-label="Remove paper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+          <button class="ink-btn small" id="reader-ask">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+            <span>Ask about it</span></button>
+          <div class="view-switch" role="group" aria-label="Layout">
+            <button data-view="article" aria-pressed="false">Article</button>
+            <button data-view="split" aria-pressed="true">Split</button>
+            <button data-view="summary" aria-pressed="false">Summary</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="reader-body view-split" id="reader-body">
+        <section class="pane article-pane" aria-label="Article">
+          <div class="pane-bar">
+            <details class="toc" id="toc">
+              <summary>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>
+                Contents</summary>
+              <nav id="toc-list"></nav>
+            </details>
+            <span class="pane-hint">Select text to quote it in your summary</span>
+          </div>
+          <div class="pane-scroll" id="article-scroll">
+            <article class="md article-md" id="article-md"></article>
+          </div>
+          <button class="quote-btn" id="quote-btn" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h4v4H8c0 2 1 3 3 3v2c-3 0-5-2-5-5V7zm8 0h4v4h-3c0 2 1 3 3 3v2c-3 0-5-2-5-5V7z"/></svg>
+            Quote in summary</button>
+        </section>
+
+        <section class="pane editor-pane" aria-label="Summary editor">
+          <div class="pane-bar">
+            <div class="kind-tabs" id="kind-tabs" role="tablist" aria-label="Summary kind"></div>
+            <span class="spacer"></span>
+            <div class="mini-switch" role="group" aria-label="Editor mode">
+              <button data-edit="edit" aria-pressed="true" title="Markdown only">Edit</button>
+              <button data-edit="live" aria-pressed="false" title="Markdown and rendered preview side by side">Live</button>
+              <button data-edit="preview" aria-pressed="false" title="Rendered summary only">Preview</button>
+            </div>
+          </div>
+          <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatting">
+            <button data-md="bold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
+            <button data-md="italic" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button>
+            <button data-md="highlight" title="Highlight (Ctrl+H)" aria-label="Highlight"><span class="hl-swatch">ab</span></button>
+            <span class="sep"></span>
+            <button data-md="h2" title="Heading" aria-label="Heading 2">H2</button>
+            <button data-md="h3" title="Subheading" aria-label="Heading 3">H3</button>
+            <button data-md="list" title="Bullet list" aria-label="Bullet list">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button>
+            <button data-md="quote" title="Quote" aria-label="Quote">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h4v4H8c0 2 1 3 3 3v2c-3 0-5-2-5-5V7zm8 0h4v4h-3c0 2 1 3 3 3v2c-3 0-5-2-5-5V7z"/></svg></button>
+            <button data-md="link" title="Link" aria-label="Link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
+            <button data-md="image" title="Insert image (or paste / drop one)" aria-label="Insert image">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5L5 20"/></svg></button>
+            <input type="file" id="image-input" accept="image/*" hidden />
+          </div>
+          <div class="pane-scroll editor-scroll">
+            <label class="sr-only" for="editor">Summary (Markdown)</label>
+            <textarea class="editor" id="editor" spellcheck="true"></textarea>
+            <div class="md preview" id="preview" hidden></div>
+          </div>
+          <div class="editor-foot">
+            <span class="save-state" id="save-state">—</span>
+            <button class="note-file" id="note-file" hidden title="Copy the full path"></button>
+            <span class="spacer"></span>
+            <span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>S</kbd></span>
+            <button class="ink-btn small" id="save-btn">Save to shared bib</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Drawer: sources / paper summary -->
+  <aside class="drawer" id="drawer" aria-label="Details">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Sources</h2>
+      <button class="icon-btn" id="drawer-close" aria-label="Close panel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="toast action-toast" id="undo-toast" role="status"><span></span><button type="button">Undo</button></div>
+<dialog class="kb-dialog" id="remove-dialog" aria-labelledby="remove-title">
+  <form method="dialog">
+    <h2 id="remove-title">Remove paper?</h2>
+    <p class="hint">It moves to the Trash: hidden from search and lists at once, restorable as it was.</p>
+    <div class="remove-plan" id="remove-plan"></div>
+    <label class="check"><input type="checkbox" id="remove-purge" /> Delete permanently instead (cannot be undone)</label>
+    <div class="dialog-actions">
+      <button class="pill-btn" value="cancel">Cancel</button>
+      <button class="ink-btn small danger" id="remove-ok" value="ok">Move to trash</button>
+    </div>
+  </form>
+</dialog>
+<div class="drop-overlay" id="drop-overlay" hidden>
+  <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>
+  Drop PDFs or a paper link to add them to the library</div>
+</div>
+
+<div class="modal-backdrop" id="conflict" hidden>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title">
+    <h2 id="conflict-title">This summary changed elsewhere</h2>
+    <p>The file in the shared bib was edited (for example in Obsidian) after you opened it. Choose which version to keep.</p>
+    <div class="modal-actions">
+      <button class="pill-btn" data-conflict="cancel">Cancel</button>
+      <button class="pill-btn" data-conflict="theirs">Load their version</button>
+      <button class="ink-btn small" data-conflict="mine">Overwrite with mine</button>
+    </div>
+    <p class="modal-note">Your text is kept as a local draft either way.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/layout.js"></script>
+<script src="/static/js/router.js"></script>
+<script src="/static/js/reader.js"></script>
+<script src="/static/js/inventory.js"></script>
+<script src="/static/js/jobs.js"></script>
+<script src="/static/js/ingest.js"></script>
+<script src="/static/js/library.js"></script>
+<script src="/static/js/sync.js"></script>
+<script src="/static/js/settings.js"></script>
+<script src="/static/js/trash.js"></script>
+<script src="/static/js/guide.js"></script>
+</body>
+</html>

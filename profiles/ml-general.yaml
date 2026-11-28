@@ -1,0 +1,60 @@
+# Inventory profile for machine-learning papers in general. Select with
+# KB_PROFILE=ml-general, then extract the inventory again
+# (`kb jobs run all --action facets`): facets.json files follow the profile.
+
+name: ml-general
+label: Machine learning (general)
+domain: a literature review in machine learning
+
+facets:
+  - id: datasets
+    label: Datasets & benchmarks
+    description: Datasets, benchmarks and evaluation suites.
+    roles:
+      introduced: ONLY if this paper itself creates and releases it
+      evaluation: this paper runs experiments on it
+      training: used to train or fine-tune
+      discussed: only described or cited
+    question_words: 'datasets?|benchmarks?|corpora|corpus'
+    scan: true
+    kind: true
+
+  - id: tasks
+    label: Tasks
+    description: The tasks or problems the paper addresses or evaluates (e.g. question answering, image segmentation).
+    roles:
+      addressed: the paper's own task
+      evaluated: used in the experiments
+      discussed: only described or cited
+    question_words: 'tasks?|problems?'
+    kind: true
+
+  - id: methods
+    label: Methods & models
+    description: Named methods, architectures or models (e.g. Transformer, LoRA, ResNet-50).
+    roles:
+      proposed: new in this paper
+      used: used as a component or tool
+      discussed: only described or cited
+    question_words: 'methods?|models?|architectures?|approaches?|techniques?'
+    scan: true
+    kind: true
+
+  - id: metrics
+    label: Metrics
+    description: Evaluation metrics the paper actually reports.
+    roles:
+      reported: reported in the paper's results
+    question_words: 'metrics?|evaluation criteria'
+    kind: true
+
+  - id: baselines
+    label: Baselines
+    description: Methods or systems the paper compares against in its experiments.
+    roles:
+      compared: compared against in the experiments
+    question_words: 'baselines?'
+
+role_questions:
+  introduces: {datasets: introduced, methods: proposed, tasks: addressed}
+  evaluates: {datasets: evaluation, methods: used, tasks: evaluated}

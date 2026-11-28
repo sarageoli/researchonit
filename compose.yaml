@@ -1,0 +1,59 @@
+# ResearchOnIt with Docker Compose.
+#
+#   cp .env.example .env            # set at least one API key (e.g. GEMINI_API_KEY)
+#   docker compose up -d --build    # → http://127.0.0.1:8000
+#
+# Embeddings: by default the app uses the Ollama running on your computer
+# (ollama pull bge-m3). To run Ollama in a container instead:
+#   OLLAMA_URL=http://ollama:11434 docker compose --profile ollama up -d
+#   docker compose exec ollama ollama pull bge-m3
+# Or embed through an API: EMBED_PROVIDER=gemini (or openai) in .env.
+#
+# Your files: PDFs dropped in ./bib/articles are the inbox. The paper repository
+# (one folder per paper, PDF + summaries) is ./papers, or PAPERS_HOST_DIR in .env.
+# Everything else (catalog, parsed papers, index, logs, model caches) lives in
+# Docker volumes and survives restarts and rebuilds.
+
+services:
+  app:
+    build: .
+    image: researchonit:latest
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Paths inside the container (they win over the same names in .env).
+      WEB_UI_HOST: 0.0.0.0
+      WEB_UI_PORT: "8000"
+      LIBRARY_DIR: /app/bib/articles
+      PAPERS_DIR: /papers
+      OLLAMA_BASE_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+    ports:
+      # Only this computer can open it; set WEB_UI_TOKEN before widening this.
+      - "127.0.0.1:${WEB_UI_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./bib/articles:/app/bib/articles
+      - ${PAPERS_HOST_DIR:-./papers}:/papers
+      - kb-data:/app/data
+      - kb-output:/app/output
+      - kb-index:/app/vector_db
+      - kb-logs:/app/logs
+      - kb-cache:/home/app/.cache
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ollama]
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  kb-data:
+  kb-output:
+  kb-index:
+  kb-logs:
+  kb-cache:
+  ollama:

@@ -1,0 +1,13 @@
+{
+  "_comment": "Spot checks for the corpus inventory (kb eval-inventory). Copy to tests/inventory_eval.json and fill with facts from YOUR papers. must_include: [facet, name, doc_id, role] (the paper introduces / proposes / evaluates on it). must_exclude: [facet, name] known misplacements. same_entry: spellings of one thing that must be one entry. single_category: names that must appear in exactly one category. A regression check of known facts, not a gold standard.",
+  "must_include": [
+    ["benchmarks", "SomeBenchmark", "PaperFolderName", "introduces"]
+  ],
+  "must_exclude": [
+    ["baselines", "GPT-4o"]
+  ],
+  "same_entry": [
+    ["metrics", ["Attack Success Rate", "ASR"]]
+  ],
+  "single_category": ["SomeBenchmark"]
+}

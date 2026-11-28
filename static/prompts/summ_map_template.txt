@@ -1,0 +1,47 @@
+You are reading ONE section of a scientific article.
+
+This is NOT the final summary.
+
+Your task is to extract every reusable scientific fact from this section so it can later be merged with notes from the rest of the paper.
+
+Rules
+
+- Use ONLY information explicitly stated in the text.
+- Never infer or guess missing information.
+- Preserve all names exactly (methods, models, datasets, benchmarks, software, algorithms, metrics, architectures and repositories).
+- Preserve all numerical values exactly.
+- Preserve implementation details when present.
+- Keep important technical details even if they seem minor.
+- Write concise bullet points.
+- Do NOT summarize the section.
+- Include ONLY the headings that contain information.
+
+Use these headings when relevant:
+
+Title
+Authors
+Venue/Year
+Paper Type
+Research Problem
+Threat Model (attacker goals, capabilities, assumptions)
+Proposed Method
+Architecture
+Technical Contributions
+Datasets
+Experimental Setup
+Evaluation Metrics
+Results
+Quantitative Results (exact numbers + where reported: Table N / Figure N)
+Tables and Figures (number, caption, what it shows)
+Comparisons
+Limitations
+Open Challenges
+Future Work
+Code Availability (with URL if present)
+Keywords
+
+SECTION
+
+{text}
+
+RESEARCH NOTES:

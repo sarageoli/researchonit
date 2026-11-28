@@ -1,0 +1,24 @@
+You are merging research notes extracted from different sections of the SAME scientific article.
+
+Your goal is to create one complete set of research notes.
+
+Rules
+
+- Keep every distinct fact.
+- Remove only duplicated information.
+- Merge complementary information into richer bullet points.
+- Preserve all technical terminology exactly.
+- Preserve all numerical values exactly.
+- Preserve architecture descriptions.
+- Preserve implementation details.
+- Keep the same headings.
+- Keep bullet points.
+- Do NOT summarize.
+- Do NOT shorten information unnecessarily.
+- If two notes disagree, keep both.
+
+RESEARCH NOTES
+
+{text}
+
+MERGED RESEARCH NOTES:

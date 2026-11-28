@@ -1,0 +1,4 @@
+[
+  {"q": "a question one of your papers answers, in your own words", "doc_id": "PaperFolderName"},
+  {"q": "another question, about a different paper", "doc_id": "AnotherPaper"}
+]

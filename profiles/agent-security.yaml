@@ -1,0 +1,93 @@
+# Inventory profile: what the corpus inventory extracts from each paper and
+# how it is grouped. Select with KB_PROFILE (file name without .yaml).
+#
+# A facet's roles are listed strongest first: when a paper has several roles
+# for one item (it introduces a benchmark and evaluates on it), the first one
+# is its primary role.
+
+name: agent-security
+label: LLM-agent security
+domain: a systematic literature review on LLM-agent security
+
+facets:
+  - id: benchmarks
+    label: Benchmarks & datasets
+    description: Benchmarks, datasets and evaluation suites.
+    roles:
+      introduced: ONLY if this paper itself creates and releases it
+      evaluation: this paper runs experiments on it
+      training: used to train or fine-tune
+      discussed: only described or cited (e.g. related work)
+    question_words: 'benchmarks?|datasets?|evaluation suites?'
+    scan: true          # also find passing mentions in other papers (no LLM)
+    kind: true          # one of the "kind" facets: an item belongs to exactly one of them
+    exclude:            # never listed here (names, or patterns between slashes)
+      - /^(tutorial|github|code|our) (repo|repository|code)$/
+
+  - id: attacks
+    label: Attacks
+    description: Named attacks or attack techniques/classes (e.g. indirect prompt injection, memory poisoning).
+    roles:
+      proposed: new in this paper
+      evaluated: run in experiments
+      discussed: only described or cited
+    question_words: 'attacks?|attack (?:types|techniques)|jailbreaks?'
+    scan: true
+    kind: true
+
+  - id: defenses
+    label: Defenses
+    description: Named defenses, guardrails, filters or mitigation methods whose purpose is security or safety.
+    roles:
+      proposed: new in this paper
+      evaluated: run in experiments
+      discussed: only described or cited
+    question_words: 'defen[cs]es?|guardrails?|mitigations?|countermeasures?'
+    scan: true
+    kind: true
+    guidance: >-
+      Do NOT list general memory systems or agent frameworks (e.g. Mem0, MemGPT, MemoryBank) or general training
+      techniques (RLHF, SFT, DPO, fine-tuning) unless the paper presents them as a defense.
+    exclude:
+      - /(reinforcement learning from human feedback|supervised fine-?tuning|direct preference optimi[sz]ation)/
+      - /^(rlhf|sft|dpo|fine-?tuning|instruction tuning)$/
+      - Mem0
+      - MemGPT
+      - MemoryBank
+      - LangMem
+      - MemoChat
+      - Memory OS
+      - MemoryOS
+      - Zep
+      - A-Mem
+      - O-Mem
+      - Memos
+      - Think-in-Memory (TiM)
+      - StreamingLLM
+      - LLM-as-a-judge
+
+  - id: metrics
+    label: Metrics
+    description: Evaluation metrics the paper actually reports.
+    roles:
+      reported: reported in the paper's results
+    question_words: 'metrics?|evaluation criteria'
+    kind: true
+
+  - id: baselines
+    label: Baselines
+    description: Competing methods, defenses or systems compared against in the experiments (not the LLMs evaluated).
+    roles:
+      compared: compared against in the experiments
+    question_words: 'baselines?'
+    # A role rather than a kind: a defense can also be a baseline, so items here
+    # are not moved to another category.
+    exclude_model_names: true   # GPT-4o, Llama-3.1-8B-Instruct, ... are evaluated models, not baselines
+    guidance: >-
+      Do NOT list the LLMs/agents that were merely evaluated (e.g. GPT-4o, Llama 3) unless they are the compared method
+      itself; an "undefended"/"no defense" setting counts as a baseline.
+
+# Question routing: role words map to the role asked for, per facet.
+role_questions:
+  introduces: {benchmarks: introduced, attacks: proposed, defenses: proposed}
+  evaluates: {benchmarks: evaluation, attacks: evaluated, defenses: evaluated}

@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets: only the template is versioned
+.env
+.env.*
+!.env.example
+
+# Your papers and everything derived from them (never versioned)
+bib/articles/*
+!bib/articles/.gitkeep
+bib/zotero_bib/
+output/
+vector_db/
+data/
+logs/
+static/json/manifest.json
+static/json/processed_entries.json
+static/json/paper_metadata.json
+static/json/facet_aliases.suggested.json
+*.bin
+
+# Local tool configuration
+.mcp.json
+.claude/
+
+# Kept local, not published
+CHANGELOG.md
+tests/retrieval_eval.json
+tests/inventory_eval.json
+
+# Default paper repository of docker compose
+papers/

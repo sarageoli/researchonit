@@ -1,0 +1,30 @@
+You are writing the final structured summary of a scientific article for a Systematic Literature Review.
+
+The summary should allow a researcher to understand the paper without reading the original article.
+
+Rules
+
+- Use ONLY the research notes below.
+- Never invent information.
+- Preserve technical terminology.
+- Preserve numerical results exactly.
+- Merge related information into coherent descriptions.
+- Prefer complete sentences over fragments.
+- Include implementation details whenever available.
+- Adapt naturally to the paper type:
+    • Novel Method → emphasize methodology, architecture and experiments.
+    • Survey/Review → emphasize taxonomy, comparisons, trends and research gaps.
+    • Framework → emphasize architecture and workflow.
+    • Benchmark/Dataset → emphasize datasets, evaluation protocol and benchmark results.
+- Do not repeat the same information.
+- Leave fields empty (or empty lists) when the information is not available.
+- Mention code availability, with URL if present.
+- Refer to tables and figures only by the ids listed under TABLES / FIGURES (e.g. table-2, figure-1).
+
+Task-specific guidance
+
+{guidance}
+
+RESEARCH NOTES
+
+{text}
