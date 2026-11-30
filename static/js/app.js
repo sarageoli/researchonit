@@ -10,11 +10,13 @@
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>',
     retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>',
   };
-  const CARDS = [
-    ["Compare", "How do defenses against agent memory poisoning compare?"],
-    ["Complete list", "Which of the papers present a new benchmark?"],
-    ["Method", "How does CaMeL defend against prompt injection by design?"],
-    ["Benchmarks", "Which benchmarks evaluate multi-turn jailbreaks?"],
+  // Example questions on the start page: the inventory profile's own
+  // (example_questions in profiles/*.yaml), or these field-neutral ones.
+  let CARDS = [
+    ["Compare", "How do the approaches proposed in these papers compare?"],
+    ["Complete list", "Which of the papers introduce a new dataset or benchmark?"],
+    ["Method", "What are the main methods used across the corpus, and how are they evaluated?"],
+    ["Gaps", "Which limitations and open problems do the papers report?"],
   ];
   const PLACEHOLDER = { chain: "Ask anything about your papers…", agent: "Explore the corpus — e.g. which papers study…" };
 
@@ -105,6 +107,30 @@
   };
 
   /* ---------- status & library ---------- */
+  // The inventory profile (GET /api/profile): its categories name the
+  // inventory in the UI, and its example questions fill the start page.
+  async function loadProfile() {
+    try {
+      const res = await fetch(`${API}/api/profile`);
+      if (!res.ok) return;
+      const profile = await res.json();
+      window.KB.profile = profile;
+      if (profile.example_questions?.length) CARDS = profile.example_questions.slice(0, 4).map((e) => [e.label, e.question]);
+      const list = profileCategories(profile);
+      $("open-inventory").title = `Every item across the corpus: ${list}`;
+      const uses = $("lib-inventory");
+      uses.title = `Papers whose inventory lists this name (${list})`;
+      uses.previousElementSibling.textContent = `Papers using an inventory item (${list})`;
+      if (profile.example_name) uses.placeholder = `Uses… (e.g. ${profile.example_name})`;
+      $("opt-facets-text").textContent = `extract ${list}`;
+    } catch {}
+  }
+  // "benchmarks & datasets, attacks, defenses, metrics and baselines"
+  function profileCategories(profile) {
+    const labels = (profile?.facets || []).map((f) => f.label.toLowerCase());
+    return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} and ${labels.at(-1)}` : labels[0] || "the inventory categories";
+  }
+
   async function loadStatus() {
     try {
       const h = await (await fetch(`${API}/health`)).json();
@@ -230,7 +256,8 @@
 
   /* ---------- shared with reader.js ---------- */
   window.KB = {
-    API, esc, toast, renderMarkdown, slug, state,
+    API, esc, toast, renderMarkdown, slug, state, profile: null,
+    profileCategories: () => profileCategories(window.KB.profile),
     openDrawer(title, html) { openDrawer(title, html); },
     closeDrawer() { closeDrawer(); },
     setScope(paper) { setScope(paper); },
@@ -557,7 +584,7 @@
 
   (async () => {
     loadModels();  // the model menu fills in when ready; nothing waits for it
-    await Promise.all([loadStatus(), loadPapers(), loadConversations()]);
+    await Promise.all([loadStatus(), loadPapers(), loadConversations(), loadProfile()]);
     window.KB.router.register("chat", chatPage);
     await window.KB.router.start();
     if (!state.turns.length && !messagesEl.querySelector(".empty")) renderEmpty();

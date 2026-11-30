@@ -1,5 +1,7 @@
 # Architecture
 
+An overview diagram is in the [README](../README.md#how-it-works). This page describes the modules, the files each stage writes and how retrieval works.
+
 ## Application (`kb/`)
 
 | Module | Role |
@@ -74,9 +76,9 @@ The heuristics in `doc_structure.extract_paper_metadata` are overridden by `docu
 
 ## Chroma records
 
-Chunk collection (`scientific_chunks_v2`, cosine). The id is `<doc_id>::<chunk-id>[::partN]` or `<doc_id>::table-N`. Metadata fields: `doc_id, paper_title, year, authors, section, section_title, section_role, type (chunk|table), parent_chunk_id, chunk_part, chunk_parts_total, pages (JSON), has_tables, has_figures, content_hash, pdf_path, article_path`.
+Chunk collection (`DEFAULT_COLLECTION`, cosine). The id is `<doc_id>::<chunk-id>[::partN]` or `<doc_id>::table-N`. Metadata fields: `doc_id, paper_title, year, authors, section, section_title, section_role, type (chunk|table), parent_chunk_id, chunk_part, chunk_parts_total, pages (JSON), has_tables, has_figures, content_hash, pdf_path, article_path`.
 
-Summary collection (`document_summaries_v2`, cosine). The id is `<doc_id>::summary::<kind>`, and the metadata includes `kind, tldr, key_table_ids, key_figure_ids, structured_json, summarization_model, generated_at`.
+Summary collection (`DEFAULT_SUMMARY_COLLECTION`, cosine). The id is `<doc_id>::summary::<kind>`, and the metadata includes `kind, tldr, key_table_ids, key_figure_ids, structured_json, summarization_model, generated_at`.
 
 ## Retrieval and RAG
 
@@ -93,7 +95,7 @@ Summary collection (`document_summaries_v2`, cosine). The id is `<doc_id>::summa
 
 ## Manifest
 
-The manifest lives in the catalog (`DATA_DIR/catalog.db`, table `sources`): one row per source holding `stages.parse`, `stages.embed` (content hash, collection, chunk count) and `stages.summarize[]` (one entry per kind). `ManifestManager` keeps its API; `save()` writes only the entries that changed, so concurrent processes never overwrite each other's papers. A legacy `static/json/manifest.json` is imported once into an empty catalog. `pdf_parser` uses it to pick pending work, and `--article` bypasses it for targeted re-runs.
+The manifest lives in the catalog (`DATA_DIR/catalog.db`, table `sources`): one row per source holding `stages.parse`, `stages.embed` (content hash, collection, chunk count) and `stages.summarize[]` (one entry per kind). `ManifestManager` keeps its API; `save()` writes only the entries that changed, so concurrent processes never overwrite each other's papers. An older `static/json/manifest.json`, if present, is imported once into an empty catalog. `pdf_parser` uses it to pick pending work, and `--article` bypasses it for targeted re-runs.
 
 ## PDFs and the shared bibliography
 
@@ -119,3 +121,14 @@ After a summary job, `kb.stages` calls `shared_bib.export_summaries` when a repo
 
 Jobs are saved in the catalog (`jobs` table) whenever they change; the scheduler keeps only the latest 200 in memory. `/api/jobs/history` pages through the catalog (`Catalog.query_jobs`: status filter, a search on name / source / doc id, `LIMIT`/`OFFSET`) and swaps in the live state of jobs still in memory, so the Jobs page stays fast however long the history grows.
 
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `kb/` | Application: CLI (`kb ...`), FastAPI app and routers (`kb/api`), job scheduler and stages, catalog (SQLite), settings, PDF resolution |
+| `scripts/` | Pipeline library: Docling parsing, chunking and embeddings, retrieval, RAG, summaries and their prompts, inventory, providers and model catalog. Each module also runs as `python -m scripts.<name>` |
+| `static/` | Web UI (plain HTML / CSS / JS, no build step), prompt templates, facet aliases |
+| `profiles/` | Inventory profiles (`KB_PROFILE`) |
+| `tests/` | pytest suite (`uv run pytest`): no network or models needed |
+| `docs/` | Guide, configuration, architecture, API, models, troubleshooting |
+| `bib/articles/`, `output/`, `vector_db/`, `data/`, `logs/` | Your PDFs, parse outputs, index, catalog and logs: created locally, never versioned |

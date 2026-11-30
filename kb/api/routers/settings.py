@@ -8,7 +8,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from kb import settings
+from kb import profiles, settings
 from kb.api.services import ApiError
 from scripts import summary_prompts
 
@@ -22,6 +22,10 @@ class SettingsUpdate(BaseModel):
 class PromptUpdate(BaseModel):
     text: str
     note: str = Field('', description='Changelog line: what changed and why')
+
+
+class ProfileUpdate(BaseModel):
+    text: str = Field(..., description='The profile as YAML')
 
 
 class PromptRestore(BaseModel):
@@ -85,3 +89,50 @@ def prompt_put(kind: str, body: PromptUpdate):
 @router.post('/api/settings/prompts/{kind}/restore')
 def prompt_restore(kind: str, body: PromptRestore):
     return _prompt_call(summary_prompts.restore, kind, body.version, body.note)
+
+
+# ---------------------------------------------------------------- inventory profiles
+
+def _profile_call(fn, *args):
+    try:
+        return fn(*args)
+    except profiles.ProfileError as exc:
+        raise ApiError(str(exc)) from exc
+
+
+@router.get('/api/settings/profiles')
+def profiles_list():
+    """Built-in and personal inventory profiles, which one is in use, and
+    whether each one loads."""
+    return {'status': 'success', 'active': profiles.active_name(), 'profiles': profiles.describe_all(),
+            'folder': str(profiles.user_profiles_dir())}
+
+
+@router.get('/api/settings/profiles/{name}')
+def profile_get(name: str):
+    """A profile's YAML text (your own copy if there is one)."""
+    text = _profile_call(profiles.read_text, name)
+    return {'status': 'success', 'name': name, 'text': text, 'builtin': profiles.profile_path(name).parent
+            == profiles.PROFILES_DIR}
+
+
+@router.put('/api/settings/profiles/{name}')
+def profile_put(name: str, body: ProfileUpdate):
+    """Check and save a profile as your own (DATA_DIR/profiles). Built-in
+    files are never changed: saving under a built-in name makes your copy."""
+    profile = _profile_call(profiles.save, name, body.text)
+    return {'status': 'success', 'name': name, 'profile': profile.to_dict(),
+            'active': name == profiles.active_name(), 'profiles': profiles.describe_all()}
+
+
+@router.post('/api/settings/profiles/check')
+def profile_check(body: ProfileUpdate):
+    """Validate a profile without saving it."""
+    profile = _profile_call(profiles.parse_profile, body.text)
+    return {'status': 'success', 'profile': profile.to_dict()}
+
+
+@router.delete('/api/settings/profiles/{name}')
+def profile_delete(name: str):
+    _profile_call(profiles.delete, name)
+    return {'status': 'success', 'profiles': profiles.describe_all()}

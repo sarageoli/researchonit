@@ -952,7 +952,7 @@ def main() -> None:
     parser.add_argument('--describe-figures', action='store_true',
                         help='Describe key figures with SUMMARY_VISION_MODEL (OpenRouter) and feed them to the summary.')
     parser.add_argument('--facets', action=argparse.BooleanOptionalAction, default=facets_ingest_enabled(),
-                        help='Extract benchmarks/attacks/defenses/metrics/baselines for the corpus inventory '
+                        help='Extract the corpus inventory (the categories of the KB_PROFILE profile) '
                              '(one LLM call per new paper; default from INGEST_FACETS, on unless set to false).')
     parser.add_argument('--chroma-dir', default=str(ROOT / 'vector_db' / 'chroma'))
     parser.add_argument('--collection', default=DEFAULT_COLLECTION)

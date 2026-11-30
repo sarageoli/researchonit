@@ -10,7 +10,8 @@
   const { API, esc, toast } = KB;
   const $ = (id) => document.getElementById(id);
   const main = $("main"), view = $("settings"), body = $("settings-body");
-  const st = { tab: "general", data: null, models: [], prompts: null, kind: "", prompt: null, dirty: false };
+  const st = { tab: "general", data: null, models: [], prompts: null, kind: "", prompt: null, dirty: false,
+    profiles: null, profileName: "", profile: null };
 
   async function call(method, path, payload) {
     const res = await fetch(`${API}${path}`, payload === undefined ? { method }
@@ -27,7 +28,7 @@
     const id = `set-${f.name}`, dis = f.locked ? "disabled" : "";
     if (f.type === "bool") return `<input type="checkbox" id="${id}" data-name="${f.name}" ${f.value === "true" ? "checked" : ""} ${dis} />`;
     if (f.type === "choice") return `<select id="${id}" data-name="${f.name}" ${dis}>${f.choices.map((c) =>
-      `<option value="${esc(c)}" ${c === f.value ? "selected" : ""}>${esc(kindLabel(c))}</option>`).join("")}</select>`;
+      `<option value="${esc(c)}" ${c === f.value ? "selected" : ""}>${esc(f.choice_labels?.[c] || kindLabel(c))}</option>`).join("")}</select>`;
     if (f.type === "int") return `<input type="number" id="${id}" data-name="${f.name}" value="${esc(f.value)}" min="${f.min ?? ""}" max="${f.max ?? ""}" ${dis} />`;
     const list = f.type === "model" ? `list="set-models"` : "";
     const ph = f.type === "path" ? "Folder path" : f.type === "model" ? "provider:model" : "";
@@ -132,18 +133,143 @@
     st.dirty = false;
     renderPrompts();
   }
-  const leavePrompt = () => !st.dirty || confirm("Discard the unsaved prompt edits?");
+  const leavePrompt = () => !st.dirty || confirm("Discard the unsaved edits?");
+
+  /* ---------- Inventory profiles ---------- */
+  // A profile (YAML) sets the categories the inventory extracts for a field.
+  // Built-in ones are read-only files; saving makes your own copy in
+  // DATA_DIR/profiles. The one in use is the KB_PROFILE setting.
+  const PROFILE_TEMPLATE = `# Inventory profile: the categories the inventory extracts from each paper.
+# Roles are listed strongest first. After switching to this profile, restart
+# the server and extract the inventory again (Library > select all > Re-extract inventory).
+
+label: My field
+domain: a literature review on <your topic>      # sent to the model with every paper
+example_name: <a well-known item>                 # shown in the Library "Uses..." filter
+
+facets:
+  - id: datasets                  # lowercase letters, digits, _
+    label: Datasets
+    description: Datasets and benchmarks used or released.
+    roles:
+      introduced: ONLY if this paper itself creates and releases it
+      used: the paper runs experiments on it
+      discussed: only described or cited
+    question_words: 'datasets?|benchmarks?'   # routes "list all datasets" to the inventory
+    scan: true                    # also find passing mentions in other papers (no LLM)
+    kind: true                    # an item belongs to exactly one "kind" category
+
+  - id: methods
+    label: Methods
+    description: Named methods, models or techniques.
+    roles:
+      proposed: new in this paper
+      used: used as a component or tool
+      discussed: only described or cited
+    question_words: 'methods?|techniques?'
+    scan: true
+    kind: true
+
+role_questions:                   # role words in a question -> role per category
+  introduces: {datasets: introduced, methods: proposed}
+  evaluates: {datasets: used, methods: used}
+
+example_questions:                # the start page cards
+  - label: Compare
+    question: "How do the proposed methods compare?"
+  - label: Complete list
+    question: "Which of the papers introduce a new dataset?"
+`;
+  function renderProfiles() {
+    const { profiles: list, profile } = st;
+    const nav = list.profiles.map((p) => `<button data-profile="${esc(p.name)}" aria-pressed="${p.name === st.profileName}">
+      ${esc(p.label)}<small>${esc(p.name)} · ${p.active ? "in use" : p.builtin ? "built-in" : p.overrides_builtin ? "your copy" : "yours"}${p.error ? " · error" : ""}</small></button>`).join("")
+      + `<button data-profile-new title="Start a profile for your field">+ New profile</button>`;
+    let editor = `<p class="hint">Choose a profile or start a new one.</p>`;
+    if (profile) {
+      const meta = list.profiles.find((p) => p.name === profile.name);
+      const own = profile.isNew || (meta && !meta.builtin);
+      const active = meta?.active;
+      editor = `<div class="prompt-editor">
+        <p class="prompt-locked">${profile.isNew ? "A new profile: describe your field's categories below."
+          : `<b>${esc(meta?.label || profile.name)}</b> ${active ? "is the profile in use." : "is not in use."}
+             ${meta?.builtin ? "Built-in profiles are not changed: saving makes your own copy." : "Saved in your profiles folder."}`}
+          Every option is explained in <i>Adapt the inventory to your field</i> (docs/GUIDE.md).</p>
+        ${meta?.error ? `<p class="restart-note">This profile does not load: ${esc(meta.error)}</p>` : ""}
+        <textarea id="profile-text" spellcheck="false">${esc(profile.text)}</textarea>
+        <div id="profile-check" class="prompt-count"></div>
+        <div class="settings-actions">
+          <label class="prompt-count">Save as <input class="prompt-note" id="profile-name" maxlength="48" style="max-width:200px"
+            value="${esc(own ? profile.name : `my-${profile.name}`)}" placeholder="name, e.g. chemistry" spellcheck="false" /></label>
+          <span class="spacer"></span>
+          ${own && !profile.isNew ? `<button class="mini" id="profile-delete">Delete</button>` : ""}
+          <button class="mini" id="profile-validate">Check</button>
+          <button class="ink-btn small" id="profile-save">Save</button>
+          ${!profile.isNew && !active ? `<button class="ink-btn small" id="profile-use">Use this profile</button>` : ""}</div>
+        <p class="prompt-locked">After changing the profile in use: restart the server (<code>kb serve</code>), then extract the
+          inventory again (Library → select all → <b>Re-extract inventory</b>, or <code>kb jobs run all --action facets</code>).
+          Your profiles are kept in <code>${esc(list.folder)}</code>.</p>
+      </div>`;
+    }
+    body.innerHTML = `<div class="prompt-layout"><nav class="prompt-kinds profile-list" aria-label="Inventory profiles">${nav}</nav><div>${editor}</div></div>`;
+  }
+  async function loadProfiles(name) {
+    st.profiles = await call("GET", "/api/settings/profiles");
+    st.profileName = name || st.profileName || st.profiles.active;
+    if (!st.profiles.profiles.some((p) => p.name === st.profileName)) st.profileName = st.profiles.active;
+    const data = await call("GET", `/api/settings/profiles/${encodeURIComponent(st.profileName)}`).catch(() => null);
+    st.profile = data ? { name: st.profileName, text: data.text } : null;
+    st.dirty = false;
+    renderProfiles();
+  }
+  function showCheck(result) {
+    const out = $("profile-check");
+    if (!out) return;
+    out.innerHTML = result.error ? `<span class="profile-error">${esc(result.error)}</span>`
+      : `Valid: ${result.profile.facets.map((f) => `<b>${esc(f.label)}</b> (${f.roles.map(esc).join(", ")})`).join("; ")}`;
+  }
+  async function profileAction(t) {
+    if (t.id === "profile-validate") {
+      try { showCheck(await call("POST", "/api/settings/profiles/check", { text: $("profile-text").value })); }
+      catch (err) { showCheck({ error: err.message }); }
+      return;
+    }
+    if (t.id === "profile-save") {
+      const name = $("profile-name").value.trim();
+      try {
+        const res = await call("PUT", `/api/settings/profiles/${encodeURIComponent(name)}`, { text: $("profile-text").value });
+        toast(res.active ? "Saved: restart the server and re-extract the inventory to apply it" : `Saved as ${name}`);
+        return loadProfiles(name);
+      } catch (err) { showCheck({ error: err.message }); return; }
+    }
+    if (t.id === "profile-use") {
+      if (st.dirty && !confirm("Use the saved version of this profile (your unsaved edits are discarded)?")) return;
+      await call("PUT", "/api/settings", { values: { KB_PROFILE: st.profileName } });
+      toast("Profile chosen: restart the server, then re-extract the inventory");
+      return loadProfiles(st.profileName);
+    }
+    if (t.id === "profile-delete") {
+      if (!confirm(`Delete your profile "${st.profileName}"? This cannot be undone.`)) return;
+      await call("DELETE", `/api/settings/profiles/${encodeURIComponent(st.profileName)}`);
+      toast("Profile deleted");
+      st.profileName = "";
+      return loadProfiles();
+    }
+  }
 
   /* ---------- page ---------- */
   async function show(tab) {
-    st.tab = tab === "prompts" ? "prompts" : "general";
+    st.tab = ["prompts", "profiles"].includes(tab) ? tab : "general";
     document.querySelectorAll("[data-settings-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.settingsTab === st.tab)));
     $("settings-meta").textContent = st.tab === "prompts"
       ? "Adapt the instructions of each summary kind. Every save is a new version you can go back to."
-      : "Folders, default models and summary options. API keys are set in .env only.";
+      : st.tab === "profiles"
+        ? "The categories the inventory extracts for your field (e.g. datasets, methods, materials). Write your own in YAML."
+        : "Folders, default models, summary options and the inventory profile. API keys are set in .env only.";
     body.innerHTML = `<div class="status-line"><span class="dots"><i></i><i></i><i></i></span>Loading…</div>`;
     try {
       if (st.tab === "prompts") return await loadPrompts();
+      if (st.tab === "profiles") return await loadProfiles();
       const [data, options] = await Promise.all([call("GET", "/api/settings"), call("GET", "/api/ingest/options").catch(() => ({}))]);
       st.data = data;
       st.models = (options.summary_models || []).filter((m) => m.available);
@@ -155,6 +281,7 @@
 
   body.addEventListener("input", (e) => {
     if (e.target.id === "prompt-text") return updatePromptState();
+    if (e.target.id === "profile-text") { st.dirty = true; return; }
     if (e.target.dataset.name && $("settings-save")) $("settings-save").disabled = !Object.keys(changedValues()).length;
   });
   body.addEventListener("change", (e) => {
@@ -170,6 +297,15 @@
         toast("Back to the .env value");
         return renderGeneral();
       }
+      const profileBtn = t.closest("[data-profile]");
+      if (profileBtn) { if (leavePrompt()) await loadProfiles(profileBtn.dataset.profile); return; }
+      if (t.closest("[data-profile-new]")) {
+        if (!leavePrompt()) return;
+        st.profileName = ""; st.profile = { name: "", text: PROFILE_TEMPLATE, isNew: true }; st.dirty = true;
+        renderProfiles(); $("profile-name").focus();
+        return;
+      }
+      if (t.id && t.id.startsWith("profile-")) return await profileAction(t);
       const kindBtn = t.closest("[data-kind]");
       if (kindBtn) { if (leavePrompt()) await loadPrompts(kindBtn.dataset.kind); return; }
       if (t.id === "prompt-revert") { $("prompt-text").value = st.prompt.text; return updatePromptState(); }
@@ -195,7 +331,7 @@
     } catch (err) { toast(err.message); }
   });
   document.querySelectorAll("[data-settings-tab]").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.settingsTab !== st.tab && (st.tab !== "prompts" || leavePrompt())) (st.dirty = false, KB.openSettings(b.dataset.settingsTab === "prompts" ? "prompts" : ""));
+    if (b.dataset.settingsTab !== st.tab && (st.tab === "general" || leavePrompt())) (st.dirty = false, KB.openSettings(b.dataset.settingsTab === "general" ? "" : b.dataset.settingsTab));
   }));
   window.addEventListener("beforeunload", (e) => { if (!view.hidden && st.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
@@ -207,7 +343,7 @@
     return show(params.tab);
   }
   function closeSettings() {
-    if (st.tab === "prompts" && !leavePrompt()) return false;
+    if (st.tab !== "general" && !leavePrompt()) return false;
     st.dirty = false;
     main.classList.remove("settings-open");
     view.hidden = true;

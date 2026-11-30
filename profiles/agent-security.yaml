@@ -1,5 +1,7 @@
 # Inventory profile: what the corpus inventory extracts from each paper and
-# how it is grouped. Select with KB_PROFILE (file name without .yaml).
+# how it is grouped. Select it in Settings > General (or KB_PROFILE: the file
+# name without .yaml). To adapt it, edit it in Settings > Inventory profiles:
+# your copy is saved in DATA_DIR/profiles and this file is never changed.
 #
 # A facet's roles are listed strongest first: when a paper has several roles
 # for one item (it introduces a benchmark and evaluates on it), the first one
@@ -8,6 +10,18 @@
 name: agent-security
 label: LLM-agent security
 domain: a systematic literature review on LLM-agent security
+example_name: AgentDojo          # a typical item: hint in the Library "Uses..." filter
+
+# Start page cards (label, question); optional.
+example_questions:
+  - label: Compare
+    question: "How do defenses against agent memory poisoning compare?"
+  - label: Complete list
+    question: "Which of the papers present a new benchmark?"
+  - label: Method
+    question: "How does CaMeL defend against prompt injection by design?"
+  - label: Benchmarks
+    question: "Which benchmarks evaluate multi-turn jailbreaks?"
 
 facets:
   - id: benchmarks

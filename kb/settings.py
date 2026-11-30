@@ -43,6 +43,10 @@ FIELDS: Dict[str, Dict[str, Any]] = {
                                                       'kind (0 = none).'),
     'RAG_TOP_K': dict(label='Passages per answer', group='Search', type='int', live=False, min=1, max=50,
                       help='How many passages are retrieved for each question.'),
+    'KB_PROFILE': dict(label='Inventory profile', group='Inventory', type='choice', live=False,
+                       help='The categories the inventory extracts for your field (edit or create profiles in '
+                            'Settings > Inventory profiles). After switching, extract the inventory again '
+                            '(Library > select all > Re-extract inventory).'),
 }
 TRUE = {'1', 'true', 'yes', 'on'}
 
@@ -56,12 +60,26 @@ def _choices(name: str) -> List[str]:
         from scripts.summarization import available_summary_kinds
 
         return available_summary_kinds()
+    if name == 'KB_PROFILE':
+        from kb import profiles
+
+        names = profiles.available()
+        current_value = current(name)
+        return names if current_value in names else [*names, current_value]  # e.g. a path set in .env
     return []
+
+
+def _choice_labels(name: str) -> Dict[str, str]:
+    if name == 'KB_PROFILE':
+        from kb import profiles
+
+        return {p['name']: f"{p['label']} ({p['name']})" for p in profiles.describe_all()}
+    return {}
 
 
 def _default(name: str) -> str:
     defaults = {'LIBRARY_DIR': 'bib/articles', 'PAPERS_EXPORT_SUMMARIES': 'true', 'SUMMARY_HISTORY_KEEP': '10',
-                'DEFAULT_SUMMARY_KIND': 'structured_full', 'RAG_TOP_K': '8'}
+                'DEFAULT_SUMMARY_KIND': 'structured_full', 'RAG_TOP_K': '8', 'KB_PROFILE': 'agent-security'}
     return defaults.get(name, '')
 
 
@@ -89,7 +107,7 @@ def describe() -> Dict[str, Any]:
     for name, spec in FIELDS.items():
         locked = name in PROCESS_ENV
         fields.append({'name': name, **spec, 'value': current(name), 'saved': name in saved,
-                       'locked': locked, 'choices': _choices(name)})
+                       'locked': locked, 'choices': _choices(name), 'choice_labels': _choice_labels(name)})
     return {'fields': fields, 'providers': _providers(), 'file': str(settings_file()),
             'restart_needed': sorted(n for n in pending_restart())}
 

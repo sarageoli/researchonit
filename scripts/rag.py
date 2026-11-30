@@ -87,7 +87,15 @@ def context_budgets(model_ref: str) -> tuple[int, int]:
     fits, _ = model_catalog.budget(model_ref, RAG_MAX_TOKENS, RAG_PROMPT_OVERHEAD_TOKENS)
     return min(RAG_CONTEXT_CHARS, fits), min(RAG_FULL_TEXT_CHARS, fits)
 
-SYSTEM_PROMPT = (PROMPT_DIR / 'rag_agent.txt').read_text(encoding='utf-8')
+# The inventory categories come from the profile (KB_PROFILE).
+SYSTEM_PROMPT = (PROMPT_DIR / 'rag_agent.txt').read_text(encoding='utf-8').replace(
+    '{inventory_categories}', PROFILE.categories_text())
+INVENTORY_TOOL_DOC = (
+    f'COMPLETE corpus inventory for one category: {PROFILE.categories_text()}.\n'
+    'Every entry across all papers, with the numbered papers (cite as [n]) that use it and how.\n'
+    '`filter` optionally keeps entries whose name or paper title contains that text.\n'
+    f'`role` optionally keeps only papers with that role ({PROFILE.roles_text()}), '
+    'e.g. the first role of a category for papers that introduce or propose an item.')
 CHAIN_PROMPT_TEMPLATE = (PROMPT_DIR / 'rag_stream.txt').read_text(encoding='utf-8')
 INVENTORY_PROMPT_TEMPLATE = (PROMPT_DIR / 'rag_inventory.txt').read_text(encoding='utf-8')
 # "List all papers on X"-style questions without an inventory category: one
@@ -634,15 +642,10 @@ def build_agent_tools(retriever: Retriever, registry: SourceRegistry, filters: O
         """List every paper in the corpus (doc_id, title, year)."""
         return '\n'.join(f"- {p['doc_id']}: {p['title']} ({p.get('year') or 'n.d.'})" for p in retriever.list_papers())
 
-    @tool
     def list_inventory(facet: str, filter: str = '', role: str = '') -> str:
-        """COMPLETE corpus inventory for one category: benchmarks, attacks, defenses, metrics or baselines.
-        Every entry across all papers, with the numbered papers (cite as [n]) that use it and how.
-        `filter` optionally keeps entries whose name or paper title contains that text.
-        `role` optionally keeps only papers with that role: introduced | evaluation (benchmarks),
-        proposed | evaluated (attacks, defenses), e.g. role="introduced" for papers that present a new benchmark."""
         key = facet.strip().lower()
-        facet = next((f for f in FACETS if key and f.startswith(key.rstrip('s')[:5])), key)  # "defence" -> defenses
+        facet = key if key in FACETS else next(  # "defence" -> defenses, "Benchmarks & datasets" -> benchmarks
+            (f for f in FACETS if key and (f.startswith(key.rstrip('s')[:5]) or FACET_LABELS[f].lower() == key)), key)
         if facet not in FACETS:
             return f'Unknown category "{facet}". Use one of: {", ".join(FACETS)}.'
         rows = get_inventory().entries(facet, query=filter, doc_ids=(filters or {}).get('doc_ids'), verified_only=not role)
@@ -656,7 +659,8 @@ def build_agent_tools(retriever: Retriever, registry: SourceRegistry, filters: O
         return (f"{len(rows)} {facet} (from {coverage['extracted']}/{coverage['total']} papers):\n" + '\n'.join(lines)
                 + '\n\nPapers:\n' + '\n'.join(f'[{s.n}] {s.citation()}' for s in sources))
 
-    return [search_chunks, search_papers, read_paper, list_papers, list_inventory]
+    list_inventory.__doc__ = INVENTORY_TOOL_DOC  # the tool description names the profile's categories
+    return [search_chunks, search_papers, read_paper, list_papers, tool(list_inventory)]
 
 
 def answer_agent(
@@ -770,18 +774,18 @@ def answer_question(
 # CLI
 # ----------------------------------------------------------------------
 
-HELP = """Commands:
+HELP = ("""Commands:
   /papers                    list papers in the corpus
   /find <topic>              rank papers for a topic
   /summary <paper> [kind]    show a generated summary (browsing only; answers use full text)
   /sources                   full text of the last answer's sources
-  /inventory <facet> [text]  complete list: benchmarks | attacks | defenses | metrics | baselines
+  /inventory <facet> [text]  complete list: {categories}
   /filter key=value ...      paper=<name> year_min=2024 year_max=2025 role=body|appendix  (/filter clear)
   /k <n>                     number of excerpts per answer
   /pipeline chain|agent      switch pipeline
   /export                    save the last answer + references to output/answers/
   /clear                     clear conversation history
-  /exit                      quit"""
+  /exit                      quit""").replace('{categories}', ' | '.join(FACETS))
 
 
 def configure_langsmith(enabled: bool) -> bool:

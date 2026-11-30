@@ -40,7 +40,7 @@
       return q.toString() ? `?${q}` : "";
     };
     if (name === "paper") return `/paper/${enc(params.doc)}${query({ kind: params.kind, view: params.view })}`;
-    if (name === "inventory") return `/inventory/${enc(params.facet || "benchmarks")}${query({ q: params.q })}`;
+    if (name === "inventory") return `/inventory/${enc(params.facet || KB.profile?.facets?.[0]?.id || "")}${query({ q: params.q })}`;
     if (name === "add") return "/add";
     if (name === "trash") return "/trash";
     if (name === "library") return "/library";
@@ -63,7 +63,7 @@
     else if (head === "trash") route = { name: "trash", params: {} };
     else if (head === "library") route = { name: "library", params: {} };
     else if (head === "jobs") route = { name: "jobs", params: {} };
-    else if (head === "settings") route = { name: "settings", params: { tab: arg === "prompts" ? "prompts" : "" } };
+    else if (head === "settings") route = { name: "settings", params: { tab: ["prompts", "profiles"].includes(arg) ? arg : "" } };
     else if (head === "c" && /^[a-f0-9]{12}$/.test(arg || "")) route = { name: "chat", params: { id: arg } };
     else route = { name: "chat", params: { id: null } };
     route.path = build(route.name, route.params);

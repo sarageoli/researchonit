@@ -13,7 +13,7 @@
     const out = { papers: KB.state.papers.length, edited: KB.state.papers.filter((p) => p.notes === "edited").length,
       maxChats: KB.state.maxConversations, coverage: null, counts: null, model: "" };
     try {
-      const inv = await (await fetch(`${API}/api/inventory?facet=benchmarks&q=__none__`)).json();
+      const inv = await (await fetch(`${API}/api/inventory?q=__none__`)).json();
       out.coverage = inv.coverage; out.counts = inv.counts;
     } catch {}
     try { out.model = (await (await fetch(`${API}/health`)).json()).model.replace(/^\w+:/, ""); } catch {}
@@ -25,6 +25,18 @@
 
   function render(s) {
     const cov = s.coverage;
+    // The inventory categories and examples come from the profile (profiles/*.yaml).
+    const profile = KB.profile || { facets: [], example_questions: [] };
+    const categories = KB.profileCategories();
+    const facets = profile.facets || [];
+    const examples = (profile.example_questions || []).map((e) => e.question);
+    const firstFacet = facets[0] || { id: "benchmarks", label: "benchmarks" };
+    const firstLabel = firstFacet.label.toLowerCase();
+    const itemName = profile.example_name || "a name";
+    const scoped = examples[0] || "What problem does this paper address, and how is it evaluated?";
+    const firstItem = firstLabel.split(/[\s&,/]+/)[0].replace(/s$/, "");  // "Benchmarks & datasets" -> "benchmark"
+    const listQs = [`Which of the papers present a new ${firstItem}?`,
+      ...facets.slice(1, 3).map((f, i) => i === 0 ? `List all the ${f.label.toLowerCase()}` : `How many ${f.label.toLowerCase()} are covered across the corpus?`)];
     const invLine = cov && cov.extracted
       ? `Built from <b>${cov.extracted}/${cov.total}</b> papers: ${Object.entries(s.counts || {}).map(([f, n]) => `${n} ${esc(f)}`).join(", ")}.`
       : `Not built yet: run <code>uv run python -m scripts.facets</code> once.`;
@@ -40,12 +52,12 @@
           <li><b>Focus on one paper:</b> open it from the Library and click <b>Ask about it</b>. The whole article is sent, not fragments, so details and tables are not missed. Clear the focus with × on the chip.</li>
           <li><b>Focus on several papers:</b> select them in the Library and click <b>Ask about these</b>.</li>
         </ul>
-        <div class="guide-try">${ask("How does CaMeL defend against prompt injection by design?")}</div>
+        <div class="guide-try">${ask(scoped)}</div>
       </section>
 
       <section>
         <h3><span class="g-num">2</span>Complete lists, not samples</h3>
-        <p>A normal answer reads the best ~8 passages, so “list all …” would be incomplete. For <b>benchmarks/datasets, attacks, defenses, metrics and baselines</b> the assistant answers from the <b>corpus inventory</b> instead: every paper, every entry, each with a verbatim quote checked against the article.</p>
+        <p>A normal answer reads the best ~8 passages, so “list all …” would be incomplete. For <b>${esc(categories)}</b> (the categories of the <i>${esc(profile.label || "inventory")}</i> profile, which you can change in Settings) the assistant answers from the <b>corpus inventory</b> instead: every paper, every entry, each with a verbatim quote checked against the article.</p>
         <p class="guide-note">${invLine}</p>
         <ul>
           <li>Use words like <i>all, list, how many, available, across</i>, or ask about the papers: <i>which of the papers…</i>, <i>papers that…</i></li>
@@ -54,9 +66,9 @@
             <span class="route-badge inventory">Complete inventory</span> = exhaustive, with coverage stated;
             <span class="route-badge broad">Sampled list · may be incomplete</span> = a list question outside those categories (one passage from each of up to 30 papers).</li>
           <li>Items marked <i>unverified</i> had a quote not found word-for-word: usually right, but check the paper.</li>
-          <li>Naming one specific benchmark (“which papers use AgentDojo?”) uses normal search; for the full list open the <b>Inventory</b> and filter by its name.</li>
+          <li>Naming one specific item (“which papers use ${esc(itemName)}?”) uses normal search; for the full list open the <b>Inventory</b> and filter by its name.</li>
         </ul>
-        <div class="guide-try">${ask("Which of the papers present a new benchmark?")}${ask("List all the defenses against memory poisoning")}${ask("How many attacks are covered across the corpus?")}</div>
+        <div class="guide-try">${listQs.map(ask).join("")}</div>
       </section>
 
       <section>
@@ -108,7 +120,7 @@
       <section>
         <h3><span class="g-num">8</span>Adding papers</h3>
         <p>Sidebar → <b>Add papers</b>: paste a link (PDF, arXiv, OpenReview, ACL or a publisher page) or <b>drop PDFs anywhere</b> in the app, pick what to run (embedding, summary kinds and model, inventory, figures, OCR) and follow each paper's progress. Papers are processed in parallel, within what this computer can take; <b>Jobs</b> shows every job, what each is waiting for, and how busy the machine is. Finished papers appear in the Library; <b>Open paper</b> jumps to the reader. To summarize or re-extract many papers at once, select them in the Library.</p>
-        <p>From the terminal: put PDFs in <code>bib/articles</code> and run <code>uv run main.py</code> (add <code>--summarize</code> for a summary). New papers are parsed, embedded and added to the inventory automatically (one model call each; <code>--no-facets</code> skips it); reload this page to see them. The terminal assistant is <code>uv run scripts/rag.py</code>; <code>/inventory benchmarks</code> prints a full list there.</p>
+        <p>From the terminal: put PDFs in <code>bib/articles</code> and run <code>uv run main.py</code> (add <code>--summarize</code> for a summary). New papers are parsed, embedded and added to the inventory automatically (one model call each; <code>--no-facets</code> skips it); reload this page to see them. The terminal assistant is <code>uv run scripts/rag.py</code>; <code>/inventory ${esc(firstFacet.id)}</code> prints a full list there.</p>
       </section>
     </div>`;
   }

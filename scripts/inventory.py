@@ -1,5 +1,6 @@
-"""Corpus inventory: every item of the profile's categories (agent security:
-benchmarks, attacks, defenses, metrics, baselines) across all papers,
+"""Corpus inventory: every item of the profile's categories (KB_PROFILE; the
+default agent-security profile has benchmarks, attacks, defenses, metrics,
+baselines) across all papers,
 aggregated from ``processed/facets.json`` (see facets.py).
 
 Unlike retrieval, the inventory is exhaustive: "list all benchmarks" is
@@ -17,10 +18,10 @@ Grouping (no LLM), in order:
    ("LlamaGuard3", "Llama-Guard-3-8B" -> "LlamaGuard", shown as aliases);
 3. the profile's exclusions drop known misfits (and evaluated LLMs from the
    baselines); ``_category`` in the alias file moves a name to a category;
-4. an item belongs to ONE of the "kind" categories (benchmarks, attacks,
-   defenses, metrics): the one most papers extracted it as; the others
-   are kept in ``also_listed_as``. Baselines are a role, so they keep their
-   items;
+4. an item belongs to ONE of the profile's "kind" categories (e.g.
+   benchmarks, attacks, defenses, metrics): the one most papers extracted
+   it as; the others are kept in ``also_listed_as``. Categories that are a
+   role (e.g. baselines) keep their items;
 5. per paper: all roles (strongest first; ``role`` is the strongest) and a
    check level: ``name_in_quote`` (quote found in the paper and it names the
    item), ``quote`` (quote found), ``scan`` (a passing mention found by the

@@ -1,4 +1,5 @@
-/* Corpus inventory: every benchmark / attack / defense / metric / baseline across all papers. */
+/* Corpus inventory: every item of the profile's categories (e.g. benchmarks,
+   attacks, defenses, metrics, baselines) across all papers. */
 (() => {
   const KB = window.KB;
   if (!KB) return;
@@ -10,7 +11,7 @@
     get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
     set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
   };
-  const inv = { facet: store.get("kb-inv-facet") || "benchmarks", sort: store.get("kb-inv-sort") || "papers",
+  const inv = { facet: store.get("kb-inv-facet") || "", sort: store.get("kb-inv-sort") || "papers",
     query: "", data: null, loaded: "", scroll: 0, open: new Set(), timer: 0, request: 0 };
   const scroller = view.querySelector(".pane-scroll");
   const loadedKey = () => `${inv.facet}|${inv.query}`;
@@ -48,11 +49,15 @@
     const ticket = ++inv.request;
     body.innerHTML = `<div class="status-line"><span class="dots"><i></i><i></i><i></i></span>Loading inventory…</div>`;
     try {
+      // A tab remembered from another profile is not a category here: open the first one.
+      const ids = (KB.profile?.facets || []).map((f) => f.id);
+      if (ids.length && !ids.includes(inv.facet)) inv.facet = ids[0];
       const params = new URLSearchParams({ facet: inv.facet, q: inv.query });
       const res = await fetch(`${API}/api/inventory?${params}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Inventory not available");
       if (ticket !== inv.request) return;  // a newer request is on its way
+      if (data.facet && data.facet !== inv.facet) { inv.facet = data.facet; syncAddress(); }
       inv.data = data;
       inv.loaded = loadedKey();
       render();
@@ -72,7 +77,7 @@
         + (setAside ? `. ${setAside} items set aside by the ${cov.profile || ""} profile.` : ".")
       : "";
     $("inv-coverage").title = [cov.missing.length ? `Not extracted yet: ${cov.missing.join(", ")}` : "",
-      setAside ? "Set aside: names the profile excludes from a category (e.g. evaluated LLMs among baselines, training methods among defenses)." : ""]
+      setAside ? "Set aside: names the profile excludes from a category (its exclude lists, e.g. evaluated LLMs among baselines)." : ""]
       .filter(Boolean).join("\n");
     const base = `${API}/api/inventory/export?${new URLSearchParams({ facet: inv.facet, q: inv.query })}`;
     $("inv-csv").href = `${base}&format=csv`;
@@ -87,7 +92,12 @@
     const rows = [...data.entries].sort(inv.sort === "name"
       ? (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
       : (a, b) => b.count - a.count || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-    if (!rows.length) { body.innerHTML = `<p class="hint">Nothing matches “${esc(inv.query)}”.</p>`; return; }
+    if (!rows.length) {
+      body.innerHTML = inv.query ? `<p class="hint">Nothing matches “${esc(inv.query)}”.</p>`
+        : `<p class="hint">No entries in this category yet. If you just switched the inventory profile, extract the inventory
+            again: Library → select all → <b>Re-extract inventory</b> (or <code>uv run kb jobs run all --action facets</code>).</p>`;
+      return;
+    }
     body.innerHTML = `<p class="inv-total">${rows.length} ${rows.length === 1 ? "entry" : "entries"}</p>
       <div class="inv-list">${rows.map(row).join("")}</div>`;
   }

@@ -11,7 +11,8 @@ All chat endpoints go through `rag.answer_question`, so the returned `sources` a
 | POST | `/api/chat` | `query`, `pipeline` (`chain`\|`agent`), `model`, `conversation_id`, `scope`, `include_history`, `k`, `paper` or `papers`, `filters`, `dense_only`, `collection` | `answer`, `sources` (cited), `retrieved`, `invalid_citations`, `model`, `fallback`, `conversation`. Without `conversation_id` the most recent chat continues |
 | POST | `/api/chat/stream` | same as `/api/chat`; without `conversation_id` a new chat is created | NDJSON: `start` (`conversation_id`), `token`… (chain), `response` (`model`, `model_ref`, `fallback`, `route` = `retrieval`\|`broad`\|`inventory`, `facet`, `conversation`), `done` \| `error`. Unknown or unsuitable `model` → 400 |
 | GET | `/api/models` | `?task=answer\|explore` | catalog options (`ref`, `label`, `available`, `reason`, `default`, `free`, `preview`, `note`) |
-| GET | `/api/inventory` | `?facet=benchmarks\|attacks\|defenses\|metrics\|baselines&q=&verified=1` | complete inventory entries (`name`, `aliases`, `count`, `papers` with `role`, `evidence`, `section`, `verified`), `counts` per facet, `coverage` |
+| GET | `/api/profile` | – | the inventory profile in use: `name`, `label`, `domain`, `facets` (`id`, `label`, `description`, `roles`, `kind`, `scan`), `example_questions`, `example_name` |
+| GET | `/api/inventory` | `?facet=<category id of the profile>&q=&verified=1` (no facet: the first category) | complete inventory entries (`name`, `aliases`, `count`, `papers` with `role`, `evidence`, `section`, `verified`), `counts` per facet, `coverage` |
 | GET | `/api/inventory/export` | `?facet=&q=&format=csv\|md` | file download (CSV opens in Excel) |
 | GET | `/api/ingest/options` | – | choices for adding papers: `summary_kinds`, `summary_models`, `summary_architectures`, `facets_default` and the defaults |
 | POST | `/api/ingest` | JSON `urls` (PDF, arXiv, OpenReview, ACL or a page with `citation_pdf_url`), `name` (single URL), `options`; or multipart `files` (PDFs) + `options` (JSON string) | `202 {jobs}`. The PDF is saved to `bib/articles` and becomes a scheduler job (stages download, parse, embed, summarize, facets). `options`: `embed`, `summary_kinds` (list; needs `embed`), `summary_model`, `summary_architecture`, `facets`, `facets_model`, `figures`, `describe_figures`, `ocr`, `force_summary` |
@@ -29,6 +30,10 @@ All chat endpoints go through `rag.answer_question`, so the returned `sources` a
 | GET, PUT | `/api/settings/prompts/<kind>` | PUT: `text`, `note` | the guidance in use, the built-in one, all `versions`, the fixed parts (`locked`: system prompt, rules, output fields); PUT saves a new version and makes it active |
 | POST | `/api/settings/prompts/<kind>/restore` | `version` (0 = built-in), `note` | use an earlier version again |
 | GET | `/api/settings/prompts/changelog` | `?kind=&limit=` | every prompt change, newest first |
+| GET | `/api/settings/profiles` | – | built-in and personal inventory profiles (`builtin`, `overrides_builtin`, `active`, `categories`, `error` if it does not load), the profile in use, your profiles folder |
+| GET, PUT | `/api/settings/profiles/<name>` | PUT: `text` (YAML) | a profile's YAML; PUT validates it and saves it as your own in `DATA_DIR/profiles` (built-in files are never written; your copy of a built-in one takes its place) |
+| POST | `/api/settings/profiles/check` | `text` | validate a profile without saving it (the parsed categories, or the error) |
+| DELETE | `/api/settings/profiles/<name>` | – | delete one of your profiles (not a built-in one, not the one in use) |
 | POST | `/api/jobs/resume` | `?pool=llm:gemini` | lift quota pauses now |
 | GET, POST | `/api/conversations` | POST: `mode`, `scope`, `model` | saved chats, newest first, and `max_conversations` |
 | GET, PATCH, DELETE | `/api/conversations/<id>` | PATCH: `title`, `mode`, `scope`, `model` | one chat with its `messages` |

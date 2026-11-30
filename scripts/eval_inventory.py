@@ -10,9 +10,10 @@ how it groups names:
 
 - near duplicates: entries in the same facet whose names are equal once case,
   spaces, hyphens and a trailing version / size are ignored;
-- cross-category: names found in more than one of the kind facets
-  (benchmarks, attacks, defenses, metrics);
-- model names among baselines (the extraction asks not to list evaluated LLMs);
+- cross-category: names found in more than one of the profile's "kind"
+  facets (agent-security: benchmarks, attacks, defenses, metrics);
+- model names in the facets whose profile excludes them
+  (``exclude_model_names``, e.g. baselines: evaluated LLMs are not baselines);
 - singletons and the share of evidence that names the item.
 """
 
@@ -25,11 +26,15 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List
 
+from kb.profiles import active_profile
+
 from .inventory import Inventory, get_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SPOTS = ROOT / 'tests' / 'inventory_eval.json'
-KIND_FACETS = ('benchmarks', 'attacks', 'defenses', 'metrics')
+KIND_FACETS = active_profile().kind_ids
+# Facets where model names do not belong (the profile's exclude_model_names).
+MODEL_FREE_FACETS = tuple(f.id for f in active_profile().facets if f.exclude_model_names)
 _VERSION = re.compile(r'(\d+(\.\d+)*[a-z]?|\d+[bm]|v\d+(\.\d+)*|instruct|chat|base|it)$')
 MODEL_NAME = re.compile(
     r'^(gpt|chatgpt|claude|llama|qwen|mistral|mixtral|ministral|gemma|gemini|phi|deepseek|vicuna|falcon|o\d|grok|'
@@ -79,8 +84,8 @@ def indicators(store: Inventory) -> Dict[str, Any]:
                                           for p in papers) / max(1, len(papers)), 3),
         }
     cross = sorted(k for k, v in where.items() if len(v) > 1)
-    baselines = store.entries('baselines') if 'baselines' in facets else []
-    models = sorted(e['name'] for e in baselines if MODEL_NAME.match(e['name'].strip()))
+    models = sorted({e['name'] for facet in MODEL_FREE_FACETS if facet in facets
+                     for e in store.entries(facet) if MODEL_NAME.match(e['name'].strip())})
     return {'facets': per_facet, 'near_duplicates': near_duplicates, 'near_duplicate_examples': examples[:10],
             'cross_category': len(cross), 'cross_category_examples': cross[:10],
             'model_names_in_baselines': len(models), 'model_name_examples': models[:10]}
@@ -131,7 +136,7 @@ def main() -> None:
         print(f"{facet:<11} {stats['entries']:>4} entries, {stats['singletons']:>4} in one paper, "
               f"name in evidence {stats['name_in_evidence']:.0%}")
     print(f"near duplicates {ind['near_duplicates']}   cross-category {ind['cross_category']}   "
-          f"model names in baselines {ind['model_names_in_baselines']}")
+          f"model names in {'/'.join(MODEL_FREE_FACETS) or 'model-free facets'} {ind['model_names_in_baselines']}")
     for example in ind['near_duplicate_examples'][:5]:
         print(f'  e.g. {example}')
     print('spot checks:', ', '.join(f'{k} {v}' for k, v in report['score'].items()))

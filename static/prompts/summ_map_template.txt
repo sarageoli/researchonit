@@ -23,7 +23,7 @@ Authors
 Venue/Year
 Paper Type
 Research Problem
-Threat Model (attacker goals, capabilities, assumptions)
+Threat Model (attacker goals, capabilities, assumptions; security papers only, otherwise omit)
 Proposed Method
 Architecture
 Technical Contributions

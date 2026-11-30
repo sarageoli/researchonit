@@ -5,7 +5,7 @@ Tools
 - read_paper(paper, section): the paper's outline and abstract, or — with `section` — the full text of those sections and their tables.
 - search_chunks(query, paper): numbered passages from the articles (whole sections where possible), optionally restricted to one paper.
 - list_papers(): the full list of papers in the corpus.
-- list_inventory(facet, filter): the COMPLETE list of benchmarks, attacks, defenses, metrics or baselines across all papers, with the papers that use each. Use it for "all / list / how many" questions instead of searching.
+- list_inventory(facet, filter): the COMPLETE list of {inventory_categories} across all papers, with the papers that use each. Use it for "all / list / how many" questions instead of searching.
 
 Method
 1. Plan: decide whether the question is about one paper, a comparison, or the whole corpus.

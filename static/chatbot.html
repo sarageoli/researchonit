@@ -33,7 +33,7 @@
         Library
         <span class="count" id="paper-count">–</span>
       </button>
-      <button class="side-link" id="open-inventory" title="Every benchmark, attack, defense, metric and baseline across the corpus">
+      <button class="side-link" id="open-inventory" title="Every item of the inventory categories across the corpus">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>
         Inventory
       </button>
@@ -178,9 +178,9 @@
       <div class="lib-toolbar" role="search">
         <label class="lib-field grow"><span class="sr-only">Search titles and authors</span>
           <input id="lib-match" type="search" placeholder="Search titles and authors" autocomplete="off" /></label>
-        <label class="lib-field"><span class="sr-only">Papers using a benchmark, attack, defense or metric</span>
-          <input id="lib-inventory" type="search" placeholder="Uses… (e.g. AgentDojo)" autocomplete="off"
-            title="Papers whose inventory lists this benchmark, attack, defense, metric or baseline" /></label>
+        <label class="lib-field"><span class="sr-only">Papers using an inventory item</span>
+          <input id="lib-inventory" type="search" placeholder="Uses… (an inventory name)" autocomplete="off"
+            title="Papers whose inventory lists this name" /></label>
         <label class="lib-field year"><span class="sr-only">From year</span>
           <input id="lib-year-min" type="number" inputmode="numeric" placeholder="From" min="1900" max="2100" /></label>
         <label class="lib-field year"><span class="sr-only">To year</span>
@@ -302,6 +302,7 @@
           <div class="seg" role="group" aria-label="Section">
             <button data-settings-tab="general" aria-pressed="true">General</button>
             <button data-settings-tab="prompts" aria-pressed="false">Summary prompts</button>
+            <button data-settings-tab="profiles" aria-pressed="false">Inventory profiles</button>
           </div>
         </div>
       </header>
@@ -354,7 +355,7 @@
                   <label class="check small"><input type="checkbox" id="opt-force" /> <span>Redo existing summaries</span></label>
                 </div>
               </div>
-              <label class="check"><input type="checkbox" id="opt-facets" checked /> <span><b>Inventory</b>: extract benchmarks, attacks, defenses, metrics and baselines</span></label>
+              <label class="check"><input type="checkbox" id="opt-facets" checked /> <span><b>Inventory</b>: <span id="opt-facets-text">extract the inventory categories</span></span></label>
               <label class="check"><input type="checkbox" id="opt-figures" checked /> <span><b>Figures</b>: save figure images for the reader</span></label>
               <label class="check"><input type="checkbox" id="opt-describe" /> <span><b>Describe figures</b> with the vision model and feed them to the summary</span></label>
               <label class="check"><input type="checkbox" id="opt-ocr" /> <span><b>OCR</b>, for scanned PDFs only (much slower)</span></label>

@@ -5,6 +5,17 @@
 name: ml-general
 label: Machine learning (general)
 domain: a literature review in machine learning
+example_name: ImageNet
+
+example_questions:
+  - label: Compare
+    question: "How do the proposed methods compare on the shared benchmarks?"
+  - label: Complete list
+    question: "Which of the papers introduce a new dataset?"
+  - label: Methods
+    question: "Which architectures are used most across the corpus?"
+  - label: Gaps
+    question: "Which limitations and open problems do the papers report?"
 
 facets:
   - id: datasets
